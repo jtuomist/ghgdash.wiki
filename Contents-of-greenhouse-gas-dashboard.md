@@ -7,7 +7,7 @@ We have designed the repository to contain [knowledge crystals](http://en.opasne
 The package contains modules for the functionalities listed below. Each page answers a specific question about a particular location and time range. The original dashboard was developed for Helsinki in 2019..2035. In the questions, X should be replaced by the location and time of that particular case.
 * __init__.py: What are the ...
 
-## [pass.by](../tree/master/calc/pass.by)
+## [pass.by](../blob/master/calc/pass.by)
 Question: How to calculate the infusion of a new technology into a market using the Bass model in X?
 
 * buildings.py: How to calculate the size of a building stock (in floor area) along time in X?
