@@ -4,7 +4,7 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
 
 ## HIA code from Opasnet
 
-The functions below are those of the respective ovariables in the Opasnet Health Impact Assessment (HIA) model. If the function just return zero, this implies that the result of that ovariable must come from data rather than modelling from upstream avariables.
+The functions below are those of the respective ovariables in the Opasnet Health Impact Assessment (HIA) model. If the function just return zero, this implies that the result of that ovariable must come from data rather than modelling from upstream ovariables.
 
 Exposure to a pollutant is typically a product of concentration of pollutant in a medium (food, water, air) and amount (or rate) ingested or breathed. Typically indexed by population subgroups.
 
@@ -109,7 +109,7 @@ P_illness is the probability of illness. Relevant for microbial infection endpoi
     `0`
 `}`
 
-mc2d is a function that samples the ovariable that describes individuals and then aggregates (typically averages over) the samples to reflect the situation of a defined population of population subgroups. This is done because in disease burden assessments, we are typically interested in population-level uncertainties rather than individual uncertainties.
+mc2d is a function that samples the ovariable that describes individuals and then aggregates (typically averages over) the samples to reflect the situation of a defined population or population subgroups. This is done because in disease burden assessments, we are typically interested in population-level uncertainties rather than individual uncertainties.
 
 `mc2d`
 `function (ova, mc2dpar = NULL) `
