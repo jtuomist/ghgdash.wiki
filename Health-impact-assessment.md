@@ -4,6 +4,10 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
 
 ## HIA code from Opasnet
 
+The functions below are those of the respective ovariables in the Opasnet Health Impact Assessment (HIA) model. If the function just return zero, this implies that the result of that ovariable must come from data rather than modelling from upstream avariables.
+
+Exposure to a pollutant is typically a product of concentration of pollutant in a medium (food, water, air) and amount (or rate) ingested or breathed. Typically indexed by population subgroups.
+
 `exposure`
 `function (...) `
 `{`
@@ -12,11 +16,15 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
     `return(out)`
 `}`
 
+Body weight is typically data indexed by population subgroup.
+
 `BW`
 `function (...) `
 `{`
     `0`
 `}`
+
+Dose differs from exposure in such a way that for exposure-response functions (ERF), there may be a need to use logarithmic of body weight scaling. The scaling is done here.
 
 `dose`
 `function (...) `
@@ -37,9 +45,17 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
     `0`
 `}`
 
+Exposure-response function (ERF) is an ovariable that typically comes from data. For a large model, ERF may be a combination of ERFs loaded from different pages at Opasnet.
+
 `ERF`
 `function (...) `
 `return(ERF_micr)`
+
+Relative risk (RR) is the risk of an exposed individual compared with a counterfactual unexposed individual using the modelled exposures. (The relative risk that is caused by 1 unit exposure difference is marked with RR⁰ in this notation.) This function is complex, because the ERF functions to calculate RR may vary from one exposure agent to another.
+
+In ERF, there are two parameters (ERF and threshold) combined into a single ovariable. The housekeeping function "clean" takes one of them for further use. The possible ER functions are the following.
+1. The risk increases proportionally when the dose increases by one unit (but only when above a threshold).
+2. The risk is proportional to function 1 + (dose * Imax)/(dose + ed50), where Imax is the maximum risk and ed50 the dose that gives 50 % change from the background risk.
 
 `RR`
 `function (...) `
@@ -77,17 +93,84 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
     `return(out)`
 `}`
 
+Frexposed is the fraction of exposed individuals within the target population. Defaults to 1 but may be indexed by population subgroups.
+
 `frexposed`
 `function (...) `
 `{`
     `0`
 `}`
 
+P_illness is the probability of illness. Relevant for microbial infection endpoints. Typically a microbe-specific constant.
+
 `P_illness`
 `function (...) `
 `{`
     `0`
 `}`
+
+mc2d is a function that samples the ovariable that describes individuals and then aggregates (typically averages over) the samples to reflect the situation of a defined population of population subgroups. This is done because in disease burden assessments, we are typically interested in population-level uncertainties rather than individual uncertainties.
+
+`mc2d`
+`function (ova, mc2dpar = NULL) `
+`{`
+  `if (is.null(mc2dpar)) `
+    `if (exists("mc2dparam")) `
+      `mc2dpar <- mc2dparam`
+    `else stop("Parameter list mc2dparam missing!\n")`
+  `if (mc2dpar$run2d) {`
+    `ova <- ova * mc2dpar$info`
+    `require(reshape2)`
+    `marg <- setdiff(c(colnames(ova@output)[ova@marginal], `
+      `mc2dpar$newmarginals), "Iter")`
+    `out <- aggregate(result(ova), by = ova@output[colnames(ova@output) %in% `
+      `marg], FUN = function(x) {`
+      `strength <- if (is.null(mc2dpar$strength)) `
+        `length(x)`
+      `else mc2dpar$strength`
+      `apply(array(as.numeric(sample(as.character(x), strength * `
+        `mc2dpar$N2, replace = TRUE)), dim = c(strength, `
+        `mc2dpar$N)), MARGIN = 2, FUN = mc2dpar$fun)`
+    `})`
+    `temp <- melt(out[[length(out)]])`
+    `out[[length(out)]] <- 1:nrow(out)`
+    `colnames(temp) <- c("Nrow", "Iter", "Result")`
+    `out <- merge(out, temp, by.x = "x", by.y = "Nrow")`
+    `out$x <- NULL`
+    `out <- Ovariable(output = out, marginal = colnames(out) %in% `
+      `c(marg, "Iter"))`
+  `}`
+  `else {`
+    `out <- ova`
+  `}`
+  `return(out)`
+`}`
+
+sumExposcen  subtracts the PAF of BAU scenario from the scenario of interest, thus giving the impact the exposure. The actual subtracting is done after the ovariable is evaluated by using CollapseMarginal (a standard function to manipulate ovariables in OpasnetUtils).
+
+`sumExposcen`
+`function (out) `
+`{`
+  `if ("Exposcen" %in% colnames(out@output)) {`
+    `out <- out * Ovariable(output = data.frame(Exposcen = c("BAU", `
+      `"No exposure"), Result = c(1, -1)), marginal = c(TRUE, `
+      `FALSE))`
+  `}`
+  `return(out)`
+`}`
+
+
+PAF is the population attributable fraction, i.e. the fraction of the whole population (not just the exposed) that will get the disease. This contains many parts, which are briefly explained here.
+1. Clean function as in RR.
+2. ER function for situation where the risk is a linear function (with slope k) of the exposure exceeding threshold and does not depend on background risk.
+3. ER function for situation where the risk is a step function and materialises beyond a safe exposure range [lower, upper].
+4. RR is converted to PAF using a formula that acknowledges the fraction of exposed.
+5. Calculate PAF using function called Beta Poisson approximation.
+6. Calculate PAF using function called exact Beta Poisson.
+7. Calculate PAF using exponential function.
+8. Combine all calculations above (many of them may be empty, depending on ERFs used).
+9. Apply function mc2d. See above.
+10. Apply function sumExposcen. See above.
 
 `PAF`
 `function (...) `
@@ -233,11 +316,15 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
     `return(sumExposcen(out))`
 `}`
 
+Population is typically indexed by subgroups.
+
 `population`
 `function (...) `
 `{`
     `0`
 `}`
+
+Case_burden is the disease burden of a single case of disease. This may be indexed by population subgroup e.g. age.
 
 `case_burden`
 `function (...) `
@@ -245,12 +332,16 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
     `0`
 `}`
 
+BoD is the current (observed) burden of disease (measured in disability-adjusted life years or DALYs).
+
 `BoD`
 `function (...) `
 `{`
     `out <- incidence * population * case_burden`
     `return(out)`
 `}`
+
+BoDattr is the burden of disease that can be attributed to the exposure of interest.
 
 `BoDattr`
 `function (...) `
