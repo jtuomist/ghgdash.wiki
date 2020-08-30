@@ -6,6 +6,25 @@ This module utilises the code from [Opasnet](http://en.opasnet.org/w/Health_impa
 
 The functions below are those of the respective ovariables in the Opasnet Health Impact Assessment (HIA) model. If the function just return zero, this implies that the result of that ovariable must come from data rather than modelling from upstream ovariables.
 
+These codes were extracted from Opasnet using this code:
+
+`library(OpasnetUtils)`  
+`objects.latest("Op_en6177", code_name="waterguide")`  
+
+`gr <- scrape(type="assessment")`  
+`objects.latest("Op_en3861", "makeGraph") # [[Insight network]]`  
+`gr <- makeGraph(gr)`  
+`render_graph(gr)`  
+
+`ovas <- c("exposure","BW","dose","ERF_micr","ERF","RR","frexposed",`  
+`          "P_illness","PAF","population","case_burden","BoD","BoDattr")`  
+
+`fo <- character()`  
+`for(i in ovas) {`  
+`  fo <- c(fo, get(i)@name, deparse(get(i)@formula))`  
+`}`  
+`write(fo,"tst.txt")`  
+
 Exposure to a pollutant is typically a product of concentration of pollutant in a medium (food, water, air) and amount (or rate) ingested or breathed. Typically indexed by population subgroups.
 
 `exposure`  
